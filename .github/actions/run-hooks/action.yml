@@ -1,0 +1,36 @@
+name: Run the pre-commit hooks
+description: Run pre-commit and pre-push hooks with cached hook environments.
+inputs:
+  config:
+    description: Path to the caller's pre-commit configuration.
+    default: .pre-commit-config.yaml
+  skip:
+    description: Comma-separated hook IDs to skip.
+    default: ""
+  run-pre-push:
+    description: Whether to run pre-push hooks after pre-commit hooks.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Install pre-commit
+      shell: bash
+      run: python3 -m pip install --disable-pip-version-check pre-commit==4.6.0
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/pre-commit
+        key: pre-commit-${{ runner.os }}-${{ runner.arch }}-v1-${{ hashFiles(inputs.config) }}
+        restore-keys: pre-commit-${{ runner.os }}-${{ runner.arch }}-v1-
+    - name: Hooks (pre-commit)
+      shell: bash
+      env:
+        CONFIG: ${{ inputs.config }}
+        SKIP: ${{ inputs.skip }}
+      run: pre-commit run --config "$CONFIG" --all-files --show-diff-on-failure
+    - name: Hooks (pre-push)
+      if: inputs.run-pre-push == 'true'
+      shell: bash
+      env:
+        CONFIG: ${{ inputs.config }}
+        SKIP: ${{ inputs.skip }}
+      run: pre-commit run --config "$CONFIG" --all-files --hook-stage pre-push --show-diff-on-failure

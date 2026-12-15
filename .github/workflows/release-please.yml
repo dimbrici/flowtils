@@ -1,0 +1,71 @@
+name: Reusable release-please
+on:
+  workflow_call:
+    inputs:
+      config-file:
+        description: Release-please config in the caller's repository.
+        type: string
+        default: release-please-config.json
+      manifest-file:
+        description: Release-please manifest in the caller's repository.
+        type: string
+        default: .release-please-manifest.json
+      target-branch:
+        description: Release branch in the caller's repository.
+        type: string
+        default: main
+      publish-version-tags:
+        description: Update moving major and minor tags after a stable vX.Y.Z release.
+        type: boolean
+        default: false
+    secrets:
+      release-token:
+        description: Optional App token or PAT to trigger CI on release PRs.
+        required: false
+    outputs:
+      release-created:
+        description: Whether a GitHub Release was created.
+        value: ${{ jobs.release.outputs.release-created }}
+      tag-name:
+        description: Exact tag of the created release.
+        value: ${{ jobs.release.outputs.tag-name }}
+      version:
+        description: Released semantic version.
+        value: ${{ jobs.release.outputs.version }}
+permissions: {}
+jobs:
+  release:
+    if: github.event_name == 'push' && github.ref_name == inputs.target-branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release-created: ${{ steps.release.outputs.release_created }}
+      tag-name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.release-token || github.token }}
+          target-branch: ${{ inputs.target-branch }}
+          config-file: ${{ inputs.config-file }}
+          manifest-file: ${{ inputs.manifest-file }}
+  version-tags:
+    needs: release
+    if: >-
+      inputs.publish-version-tags &&
+      needs.release.outputs.release-created == 'true' &&
+      !contains(needs.release.outputs.tag-name, '-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Update major and minor tags
+        uses: $/.github/actions/update-version-tags
+        with:
+          tag: ${{ needs.release.outputs.tag-name }}
+          token: ${{ secrets.release-token || github.token }}

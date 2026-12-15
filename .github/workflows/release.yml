@@ -1,0 +1,18 @@
+name: release
+on:
+  push:
+    branches: [main]
+permissions: {}
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+jobs:
+  release:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: $/.github/workflows/release-please.yml
+    with:
+      publish-version-tags: true
+    secrets:
+      release-token: ${{ secrets.RELEASE_PLEASE_TOKEN }}

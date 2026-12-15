@@ -1,0 +1,17 @@
+# Flowtils contributor instructions
+
+- After completing changes, commit and push a conventionally named branch, open
+  a pull request, and notify the user with its URL. Keep the PR open for review.
+- Branches use a Conventional Commit type and lowercase slug: feat/reusable-workflows,
+  fix/tag-update, docs/usage, ci/checks. Never prefix branches with codex/
+  or another agent name. main, dependabot/…, and release-please--… are exceptions.
+- Commit messages and PR titles use Conventional Commits: type(scope)!: subject.
+  Supported types: build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test.
+- Use the human's Git identity and omit AI attribution and co-author trailers,
+  following the imported Black Museum guard.
+- Keep actions usable from other repositories. Bundled scripts resolve from
+  github.action_path; the working directory belongs to the caller.
+- Pin external actions to commit SHAs and retain version comments for Dependabot.
+- Run make check and make test before handing off changes.
+- Release-please owns version.txt, .release-please-manifest.json, and
+  CHANGELOG.md. Public action and workflow changes follow semantic versioning.
