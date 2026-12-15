@@ -9,6 +9,8 @@
   Supported types: build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test.
 - Use the human's Git identity and omit AI attribution and co-author trailers,
   following the imported Black Museum guard.
+- For this owner's commits, use Git name dimbrici and email
+  <43417646+dimbrici@users.noreply.github.com>. Do not use the inherited global identity.
 - Keep actions usable from other repositories. Bundled scripts resolve from
   github.action_path; the working directory belongs to the caller.
 - Pin external actions to commit SHAs and retain version comments for Dependabot.
