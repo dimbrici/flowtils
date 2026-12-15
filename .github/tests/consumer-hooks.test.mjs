@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { gitEnv } from './git-env.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -12,14 +13,7 @@ test('versioned hooks operate in a consumer repository', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'flowtils-consumer-'));
   const provider = join(dir, 'provider');
   const consumer = join(dir, 'consumer');
-  const env = {
-    ...process.env,
-    GIT_CONFIG_GLOBAL: '/dev/null',
-    GIT_CONFIG_NOSYSTEM: '1',
-    PRE_COMMIT_HOME: join(dir, 'cache'),
-  };
-  // Git exports repository variables from hooks; child repositories must be isolated.
-  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'PRE_COMMIT_REMOTE_BRANCH']) delete env[key];
+  const env = { ...gitEnv(), PRE_COMMIT_HOME: join(dir, 'cache') };
   function run(cwd, command, args, extra = {}) {
     return spawnSync(command, args, { cwd, env: { ...env, ...extra }, encoding: 'utf8', timeout: 30000 });
   }

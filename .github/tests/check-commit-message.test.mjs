@@ -5,17 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { gitEnv } from './git-env.mjs';
 
 const guard = fileURLToPath(new URL('../scripts/check-commit-message.sh', import.meta.url));
 const robot = '\u{1F916}';
 const vendorAddress = ['noreply', 'anthropic.com'].join('@');
 const agentAddress = ['qp011', 'example.invalid'].join('@');
-
-function gitEnv(extra = {}) {
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', ...extra };
-  for (const key of ['GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX']) delete env[key];
-  return env;
-}
 
 function runGuard(args, input) {
   return spawnSync(guard, args, { input, encoding: 'utf8', env: gitEnv() });
