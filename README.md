@@ -8,6 +8,7 @@
 | node-ci.yml | Node matrix, changed-path filtering, optional CLI pack/install smoke test | contents: read, pull-requests: read |
 | pr-text.yml | Conventional Commit titles/subjects, branch names, authorship, optional body cleanup | pull-requests: write |
 | release-please.yml | Release PRs, changelogs, exact version tags, optional moving version tags | contents: write, pull-requests: write |
+| pr-explorer.yml | Publish a pull request's explorer page to GitHub Pages, remove it on close | contents: write |
 | npm-release-assets.yml | Test and pack a tagged npm CLI, attach stable and versioned tarballs | contents: write |
 
 These workflows operate on the caller's repository. Flowtils helpers are loaded
@@ -109,6 +110,35 @@ footers in a separate write-permission job, only for same-repository PRs.
 Fork PRs skip cleanup and still undergo validation with a read-only token.
 Use the pull_request event; the caller grants write permission for the cleanup job.
 
+## Serve a pull request explorer page
+
+A pull request can come with an interactive page that explains it. Pages live on a
+Pages branch, one folder per pull request, and are served at
+`https://<owner>.github.io/<repo>/pr-<number>/`.
+
+~~~yaml
+name: pr-explorer
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+permissions: {}
+jobs:
+  pr-explorer:
+    permissions:
+      contents: write
+    uses: dimbrici/flowtils/.github/workflows/pr-explorer.yml@v0.1.0
+~~~
+
+Inputs: source-dir (default .pr-explorer) and pages-branch (default gh-pages). Publish
+and clean-up are separate jobs of one workflow. Publish copies the whole source-dir to
+`pr-<number>/` when it holds an index.html, and does nothing otherwise, so a page can
+also be put on the Pages branch by hand. A file in source-dir merges into the default
+branch with its pull request. Clean-up removes `pr-<number>/` when the pull request
+closes or merges. The caller creates the Pages branch once, with a .nojekyll file, and
+sets Pages to serve it. Same-repository pull requests only: nothing from the pull
+request is run, and a fork gets no write token. Calls share one concurrency group per
+repository, so two pull requests cannot race on the branch.
+
 ## Release a caller repository
 
 ~~~yaml
@@ -176,6 +206,7 @@ can invoke it to repair an existing release.
 | pr-text | token, check-authorship, check-commit-messages | none |
 | clean-pr-body | token | none |
 | update-version-tags | tag (required), token | none |
+| pr-explorer | mode (required), pages-dir (required), pr-number (required), source-dir, token | none |
 
 ~~~yaml
 steps:

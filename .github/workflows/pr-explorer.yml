@@ -1,0 +1,66 @@
+name: Reusable PR explorer
+# Interactive pages for pull requests, one folder per pull request on a Pages branch,
+# served at https://<owner>.github.io/<repo>/pr-<number>/. Call it from a pull_request
+# workflow with types opened, synchronize, reopened and closed.
+on:
+  workflow_call:
+    inputs:
+      source-dir:
+        description: Folder in the pull request that holds index.html and any other page files.
+        type: string
+        default: .pr-explorer
+      pages-branch:
+        description: Branch that GitHub Pages serves. It must already exist.
+        type: string
+        default: gh-pages
+permissions: {}
+# One writer at a time, so two pull requests cannot race on the Pages branch.
+concurrency:
+  group: pr-explorer-${{ github.repository }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.pages-branch }}
+          path: pages
+          persist-credentials: false
+      - uses: $/.github/actions/pr-explorer
+        with:
+          mode: publish
+          pages-dir: pages
+          source-dir: source/${{ inputs.source-dir }}
+          pr-number: ${{ github.event.pull_request.number }}
+  cleanup:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.pages-branch }}
+          path: pages
+          persist-credentials: false
+      - uses: $/.github/actions/pr-explorer
+        with:
+          mode: remove
+          pages-dir: pages
+          pr-number: ${{ github.event.pull_request.number }}

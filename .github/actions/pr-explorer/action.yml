@@ -1,0 +1,42 @@
+name: PR explorer
+description: Publish or remove a pull request's explorer page on a Pages branch checkout.
+inputs:
+  mode:
+    description: publish or remove.
+    required: true
+  pages-dir:
+    description: Checkout of the Pages branch, made with persist-credentials false.
+    required: true
+  source-dir:
+    description: Folder holding the page (publish only).
+    default: ""
+  pr-number:
+    description: Pull request number.
+    required: true
+  token:
+    description: GitHub token with contents write permission.
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        MODE: ${{ inputs.mode }}
+        PAGES_DIR: ${{ inputs.pages-dir }}
+        SOURCE_DIR: ${{ inputs.source-dir }}
+        PR: ${{ inputs.pr-number }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        script="$ACTION_PATH/../../scripts/pr-explorer.sh"
+        case "$MODE" in
+          publish) "$script" publish "$PAGES_DIR" "$SOURCE_DIR" "$PR" ;;
+          remove) "$script" remove "$PAGES_DIR" "$PR" ;;
+          *) echo "::error::mode must be publish or remove"; exit 2 ;;
+        esac
+        if [ "$(git -C "$PAGES_DIR" rev-parse HEAD)" = "$(git -C "$PAGES_DIR" rev-parse '@{upstream}')" ]; then
+          exit 0
+        fi
+        auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+        echo "::add-mask::$auth"
+        git -C "$PAGES_DIR" -c http.extraheader="AUTHORIZATION: basic $auth" push origin HEAD
