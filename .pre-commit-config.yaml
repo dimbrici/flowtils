@@ -78,7 +78,7 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
-        stages: [pre-commit, pre-push]
+        stages: [pre-commit, commit-msg, pre-push]
         entry: .github/scripts/check-branch-name.sh
       - id: commit-message-guard
         name: commit message guard

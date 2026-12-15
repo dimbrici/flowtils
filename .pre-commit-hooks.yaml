@@ -1,0 +1,41 @@
+- id: branch-name
+  name: Conventional branch name
+  entry: .github/scripts/check-branch-name.sh
+  language: script
+  pass_filenames: false
+  always_run: true
+  stages: [pre-commit, commit-msg, pre-push, manual]
+- id: commit-message-guard
+  name: Commit message and identity attribution
+  entry: .github/scripts/check-commit-message.sh
+  language: script
+  always_run: true
+  stages: [commit-msg]
+- id: conventional-commit
+  name: Conventional Commit subject
+  entry: .github/scripts/check-conventional-commit.sh
+  language: script
+  always_run: true
+  stages: [commit-msg]
+- id: new-branch
+  name: Create a validated branch
+  entry: .github/scripts/new-branch.sh
+  language: script
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
+- id: commit-range
+  name: Commit range attribution and identities
+  entry: .github/scripts/check-commit-message.sh
+  args: [--range, origin/main..HEAD]
+  language: script
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
+- id: install-hooks
+  name: Install Git hooks with complete push destination checks
+  entry: .github/scripts/install-repository-hooks.py
+  language: script
+  pass_filenames: false
+  always_run: true
+  stages: [manual]

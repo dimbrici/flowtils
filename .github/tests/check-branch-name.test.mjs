@@ -12,6 +12,7 @@ const guard = fileURLToPath(new URL('../scripts/check-branch-name.sh', import.me
 // developer pushing while the suite runs cannot change the outcome.
 function cleanEnv(extra = {}) {
   const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', ...extra };
+  for (const key of ['GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX']) delete env[key];
   if (!('PRE_COMMIT_REMOTE_BRANCH' in extra)) delete env.PRE_COMMIT_REMOTE_BRANCH;
   return env;
 }
