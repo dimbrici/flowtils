@@ -223,3 +223,53 @@ are caller inputs. Black Museum's framework-only tests, dependency-ring checks,
 and private vocabulary checks are outside Flowtils' scope.
 
 MIT licensed; the original copyright is retained in [LICENSE](LICENSE).
+
+## Import local Git safeguards
+
+Consumers import the hook manifest from a pinned Flowtils commit; no guard scripts
+need to be copied into their repository. Install pre-commit 4.6.0 and add this to
+`.pre-commit-config.yaml` (replace the revision with a full commit containing the
+hook manifest):
+
+~~~yaml
+repos:
+  - repo: https://github.com/dimbrici/flowtils
+    rev: <full-commit-sha>
+    hooks:
+      - id: branch-name
+      - id: commit-message-guard
+      - id: conventional-commit
+      - id: new-branch
+      - id: commit-range
+      - id: install-hooks
+~~~
+
+Install with `pre-commit run install-hooks --hook-stage manual --all-files`.
+The installer replaces existing pre-commit, commit-msg, and pre-push hooks. It
+validates every proposed push destination before delegating the original ref
+updates to pre-commit. This covers multi-ref pushes, which pre-commit normally
+reduces to a single ref. Tags and deleting old invalid branches are permitted.
+Run the installer again after changing the pinned revision or clearing its cache.
+
+The branch check also runs at commit-msg, covering empty commits and message-only
+amends. Keep project build, format, typecheck, and test commands as caller-owned
+local hooks. Consumers with stricter commitlint rules can retain those instead of
+the optional conventional-commit hook.
+
+Git has no local branch-creation hook. Use the checked creation hook to validate
+before creating a ref:
+
+~~~sh
+FLOWTILS_BRANCH_NAME=feat/session-search FLOWTILS_BRANCH_BASE=origin/main \
+  pre-commit run new-branch --hook-stage manual --all-files
+~~~
+
+The base defaults to origin/main. The same helper accepts `<type>/<slug> [base-ref]`
+when invoked directly from a Flowtils checkout. `commit-range` checks messages,
+author, committer, and signer identities over origin/main..HEAD; override its
+`args` in the consumer configuration to select another range. Run it with
+`pre-commit run commit-range --hook-stage manual --all-files`.
+
+Use the existing reusable pr-text workflow for CI. The branch creation ruleset
+in `.github/rulesets/branch-names.json` is a shared template applied to each
+consumer repository by an administrator; see [releasing](docs/releasing.md).

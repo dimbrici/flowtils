@@ -14,7 +14,7 @@
 #
 # The same rule is applied three times: this script at the pre-commit and pre-push
 # stages, the pull-request check in CI, and a repository ruleset that refuses to
-# create any other branch on GitHub (docs/contributing-checks.md).
+# create any other branch on GitHub (README.md).
 #
 # Modes:
 #   check-branch-name.sh <name>   check one name (refs/heads/ is stripped)
@@ -40,7 +40,10 @@ allowed() {
 case $# in
     0)
         if [ -n "${PRE_COMMIT_REMOTE_BRANCH:-}" ]; then
-            name=$PRE_COMMIT_REMOTE_BRANCH
+            case "$PRE_COMMIT_REMOTE_BRANCH" in
+                refs/heads/*) name=$PRE_COMMIT_REMOTE_BRANCH ;;
+                *) exit 0 ;; # Tags and other namespaces are not branch names.
+            esac
         elif ! name=$(git symbolic-ref --short -q HEAD); then
             exit 0
         fi

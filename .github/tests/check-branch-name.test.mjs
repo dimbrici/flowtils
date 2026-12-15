@@ -5,23 +5,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { gitEnv } from './git-env.mjs';
 
 const guard = fileURLToPath(new URL('../scripts/check-branch-name.sh', import.meta.url));
 
 // The environment without the variable pre-commit sets at the pre-push stage, so a
 // developer pushing while the suite runs cannot change the outcome.
-function cleanEnv(extra = {}) {
-  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', ...extra };
-  if (!('PRE_COMMIT_REMOTE_BRANCH' in extra)) delete env.PRE_COMMIT_REMOTE_BRANCH;
-  return env;
-}
 
 function check(name) {
-  return spawnSync(guard, [name], { encoding: 'utf8', env: cleanEnv() });
+  return spawnSync(guard, [name], { encoding: 'utf8', env: gitEnv() });
 }
 
 function git(dir, ...args) {
-  const result = spawnSync('git', args, { cwd: dir, encoding: 'utf8', env: cleanEnv({ GIT_CONFIG_GLOBAL: '/dev/null' }) });
+  const result = spawnSync('git', args, { cwd: dir, encoding: 'utf8', env: gitEnv({ GIT_CONFIG_GLOBAL: '/dev/null' }) });
   assert.equal(result.status, 0, result.stderr);
   return result;
 }
@@ -46,7 +42,7 @@ function withRepoOn(branch, fn) {
 }
 
 function runIn(dir, extraEnv = {}) {
-  return spawnSync(guard, [], { cwd: dir, encoding: 'utf8', env: cleanEnv({ GIT_CONFIG_GLOBAL: '/dev/null', ...extraEnv }) });
+  return spawnSync(guard, [], { cwd: dir, encoding: 'utf8', env: gitEnv({ GIT_CONFIG_GLOBAL: '/dev/null', ...extraEnv }) });
 }
 
 const types = ['build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test'];
@@ -118,7 +114,7 @@ test('at the pre-push stage, checks the remote branch rather than the local one'
 });
 
 test('rejects more than one argument', () => {
-  const result = spawnSync(guard, ['feat/a', 'feat/b'], { encoding: 'utf8', env: cleanEnv() });
+  const result = spawnSync(guard, ['feat/a', 'feat/b'], { encoding: 'utf8', env: gitEnv() });
   assert.equal(result.status, 2);
 });
 

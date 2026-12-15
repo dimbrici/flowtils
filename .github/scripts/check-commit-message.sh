@@ -25,7 +25,7 @@
 # Exit 0 when clean, 1 when something was flagged, 2 on usage error.
 set -eu
 
-tools='claude|anthropic|openai|chatgpt|gpt-?[0-9]|copilot|gemini|cursor|codex|devin|windsurf|aider|ollama|mistral|llama'
+tools='claude|anthropic|openai|chatgpt|gpt-?[0-9]|copilot|gemini|cursor|codex|devin|windsurf|aider|ollama|mistral|llama|jules|grok|xai|codeium|tabnine|deepseek|amazon q|kiro|cline|roo ?code'
 # U+1F916 robot, built from bytes so this script stays ASCII.
 robot=$(printf '\360\237\244\226')
 
@@ -38,9 +38,11 @@ usage() {
 scan() {
     printf '%s\n' "$1" | grep -Ein \
         -e 'co-authored-by[[:space:]]*:' \
-        -e "generated (with|by|using) (an? )?(ai|llm|language model|(${tools}))" \
-        -e "written (with|by) (an? )?(ai|llm|language model|(${tools}))" \
-        -e "assisted by (an? )?(ai|llm|language model|(${tools}))" \
+        -e "generated (with|by|using) [*_[]*(an? )?(ai|llm|language model|(${tools}))" \
+        -e "written (with|by) [*_[]*(an? )?(ai|llm|language model|(${tools}))" \
+        -e "assisted by [*_[]*(an? )?(ai|llm|language model|(${tools}))" \
+        -e "^[[:space:]]*(signed-off-by|assisted-by|generated-by|created-by)[[:space:]]*:.*(${tools})" \
+        -e "^[[:space:]]*[a-z-]*session[[:space:]]*:[[:space:]]*https?://[^[:space:]]*(claude|openai|chatgpt|cursor|copilot)" \
         -e 'noreply@(anthropic|openai)\.com' \
         -e "^((claude|codex|cursor)-session|(claude|codex)-sdk|aider):" \
         -e "${robot}" \

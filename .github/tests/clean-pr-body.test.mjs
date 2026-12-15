@@ -125,3 +125,15 @@ test('a usage error exits 2', () => {
   assert.equal(run(['--filter', 'extra'], '').status, 2);
   assert.equal(run(['owner/repo'], '').status, 2);
 });
+
+test("removes the sign-off and credit trailers checked in commit messages", () => {
+	const body = [
+		"Keep the change.",
+		"Signed-off-by: ChatGPT <chatgpt@example.invalid>",
+		"Assisted-by: Jules",
+		"Generated-by: DeepSeek",
+		"OpenAI-Session: https://chatgpt.com/c/example",
+		"",
+	].join("\n");
+	assert.equal(filter(body), "Keep the change.\n");
+});

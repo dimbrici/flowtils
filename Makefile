@@ -1,7 +1,7 @@
 .PHONY: hooks check test
 
 hooks:
-	pre-commit install
+	python3 .github/scripts/install-repository-hooks.py
 
 check:
 	pre-commit run --all-files
