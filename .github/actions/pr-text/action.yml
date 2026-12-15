@@ -1,0 +1,23 @@
+name: Check PR text and branch
+description: Validate Conventional Commit PR titles, branch names, and optional authorship guards.
+inputs:
+  token:
+    description: GitHub token with pull-requests read permission.
+    default: ${{ github.token }}
+  check-authorship:
+    description: Check PR text and commit authorship using Black Museum's guard.
+    default: "true"
+  check-commit-messages:
+    description: Require every PR commit subject to follow Conventional Commits.
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - name: Validate PR metadata
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        GH_TOKEN: ${{ inputs.token }}
+        CHECK_AUTHORSHIP: ${{ inputs.check-authorship }}
+        CHECK_COMMIT_MESSAGES: ${{ inputs.check-commit-messages }}
+      run: bash "$ACTION_PATH/check-pr.sh"

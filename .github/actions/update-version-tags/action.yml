@@ -1,0 +1,21 @@
+name: Update version tags
+description: Point moving major and minor tags at an immutable stable release tag.
+inputs:
+  tag:
+    description: Exact stable release tag, vX.Y.Z.
+    required: true
+  token:
+    description: GitHub token with contents write permission.
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        RELEASE_TAG: ${{ inputs.tag }}
+      with:
+        github-token: ${{ inputs.token }}
+        script: |
+          const update = require(process.env.ACTION_PATH + '/update-version-tags.cjs');
+          await update({ github, context, core, tag: process.env.RELEASE_TAG });

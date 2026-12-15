@@ -1,0 +1,15 @@
+name: pr-text
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+permissions: {}
+concurrency:
+  group: pr-text-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  pr-text:
+    permissions:
+      pull-requests: write
+    uses: $/.github/workflows/pr-text.yml
+    with:
+      clean-body: true

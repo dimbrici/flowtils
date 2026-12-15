@@ -1,0 +1,21 @@
+name: Set up Node and install dependencies
+description: Set up Node with the npm cache and run npm ci in the caller's package.
+inputs:
+  node-version:
+    description: Node version.
+    required: true
+  working-directory:
+    description: Package directory relative to the workspace.
+    default: .
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+    - name: Install dependencies
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npm ci

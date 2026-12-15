@@ -1,0 +1,87 @@
+minimum_pre_commit_version: "3.0.0"
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: fix-byte-order-marker
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=512]
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: detect-private-key
+
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+
+  # GitHub Actions. jactionlint checks workflow syntax and expressions, and runs
+  # shellcheck over `run:` blocks when shellcheck is on PATH (it is on GitHub's
+  # runners). zizmor audits workflows and dependabot.yml for security problems:
+  # template injection, broad permissions, unpinned actions, persisted credentials.
+  # jactionlint is jdx's maintained fork of rhysd/actionlint. It knows GitHub's
+  # self-repository syntax (uses: $/path) and also lints composite action.yml files.
+  # Pinned to the v2.7.1 commit; pre-commit builds it from source, checked by go.sum.
+  - repo: https://github.com/jdx/jactionlint
+    rev: 78d575f30adb2ba976bff105df28d1c152f2b14e # frozen: v2.7.1  # pragma: allowlist secret
+    hooks:
+      - id: jactionlint
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.32.0
+    hooks:
+      - id: zizmor
+
+  - repo: https://github.com/igorshubovych/markdownlint-cli
+    rev: v0.50.0
+    hooks:
+      - id: markdownlint
+        args: [--config, .markdownlint.yaml, --fix]
+        # release-please writes CHANGELOG.md, with a double blank line in every release;
+        # fixing it by hand would be undone by the next release PR.
+        exclude: ^CHANGELOG\.md$
+        # nodeenv cannot bootstrap node on this machine; use the system node.
+        language_version: system
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1-1
+    hooks:
+      - id: shellcheck
+
+  # Commit messages, not files: this hook receives the message file git prepared and
+  # rejects anything that is not a Conventional Commit.
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        language: python
+
+  - repo: local
+    hooks:
+      - id: repo-tests
+        name: repository check and action tests
+        language: system
+        pass_filenames: false
+        stages: [pre-push, manual]
+        entry: node --test --test-timeout=60000 .github/tests/*.test.mjs
+      - id: branch-name
+        name: branch name starts with a Conventional Commit type
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit, pre-push]
+        entry: .github/scripts/check-branch-name.sh
+      - id: commit-message-guard
+        name: commit message guard
+        language: system
+        stages: [commit-msg]
+        entry: .github/scripts/check-commit-message.sh

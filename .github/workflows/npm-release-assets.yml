@@ -1,0 +1,111 @@
+name: Reusable npm release assets
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Existing stable release tag, vX.Y.Z.
+        required: true
+        type: string
+      binary:
+        description: Installed CLI executable name.
+        required: true
+        type: string
+      target-branch:
+        description: Branch that must contain the release commit.
+        type: string
+        default: main
+      working-directory:
+        description: Package directory relative to the workspace.
+        type: string
+        default: .
+      node-version:
+        description: Node version used to test and pack the release.
+        type: string
+        default: "24"
+      stable-name:
+        description: Stable tarball filename.
+        type: string
+        default: package.tgz
+      required-files:
+        description: Newline-separated required package files.
+        type: string
+        default: |
+          package.json
+          LICENSE
+permissions: {}
+jobs:
+  tarball:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Validate the release tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::expected a stable release tag like v1.2.3"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify release ancestry
+        env:
+          TARGET_BRANCH: ${{ inputs.target-branch }}
+        run: git merge-base --is-ancestor HEAD "refs/remotes/origin/$TARGET_BRANCH"
+      # No npm cache in a job with release write permission.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ inputs.node-version }}
+      - name: Verify package version
+        id: version
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [[ "$TAG" != "v$version" ]]; then
+            echo "::error::tag does not match package.json"
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - name: Install dependencies
+        working-directory: ${{ inputs.working-directory }}
+        run: npm ci
+      - name: Test
+        working-directory: ${{ inputs.working-directory }}
+        run: npm test
+      - name: Check release checkout is clean
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git status --porcelain
+            echo "::error::tests changed the release checkout"
+            exit 1
+          fi
+      - uses: $/.github/actions/pack-and-smoke
+        id: pack
+        with:
+          version: ${{ steps.version.outputs.version }}
+          binary: ${{ inputs.binary }}
+          working-directory: ${{ inputs.working-directory }}
+          stable-name: ${{ inputs.stable-name }}
+          required-files: ${{ inputs.required-files }}
+      - name: Upload the release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+          VERSIONED: ${{ steps.pack.outputs.versioned }}
+          PACKAGE_DIR: ${{ inputs.working-directory }}
+        run: |
+          package_path=$(cd "$GITHUB_WORKSPACE/$PACKAGE_DIR" && pwd)
+          versioned_path="$package_path/$VERSIONED"
+          assets=("$TARBALL")
+          if [[ "$versioned_path" != "$TARBALL" ]]; then
+            assets+=("$versioned_path")
+          fi
+          gh release upload "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber

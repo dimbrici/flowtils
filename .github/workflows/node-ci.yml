@@ -1,0 +1,78 @@
+name: Reusable Node checks
+on:
+  workflow_call:
+    inputs:
+      matrix:
+        description: JSON matrix of os and node versions.
+        type: string
+        default: '{"os":["ubuntu-latest"],"node":["22","24"],"include":[{"os":"macos-latest","node":"24"}]}'
+      working-directory:
+        description: Package directory relative to the workspace.
+        type: string
+        default: .
+      filters:
+        description: Optional paths-filter YAML with a package group. Pushes always run.
+        type: string
+        default: ""
+      pack-and-smoke:
+        description: Pack, install, and smoke test an npm CLI after its tests.
+        type: boolean
+        default: false
+      binary:
+        description: CLI executable name, required when pack-and-smoke is true.
+        type: string
+        default: ""
+      required-files:
+        description: Newline-separated required package files.
+        type: string
+        default: |
+          package.json
+          LICENSE
+permissions: {}
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || inputs.filters == '' || contains(fromJSON(steps.filter.outputs.changes || '[]'), 'package') }}
+    steps:
+      - id: filter
+        if: github.event_name == 'pull_request' && inputs.filters != ''
+        uses: $/.github/actions/detect-changes
+        with:
+          filters: ${{ inputs.filters }}
+  node:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup-node-deps
+        with:
+          node-version: ${{ matrix.node }}
+          working-directory: ${{ inputs.working-directory }}
+      - name: Test
+        working-directory: ${{ inputs.working-directory }}
+        run: npm test
+      - name: Read the package version
+        if: inputs.pack-and-smoke
+        id: version
+        working-directory: ${{ inputs.working-directory }}
+        run: node -e 'console.log("version=" + require("./package.json").version)' >>"$GITHUB_OUTPUT"
+      - uses: $/.github/actions/pack-and-smoke
+        if: inputs.pack-and-smoke
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          binary: ${{ inputs.binary }}
+          version: ${{ steps.version.outputs.version }}
+          required-files: ${{ inputs.required-files }}

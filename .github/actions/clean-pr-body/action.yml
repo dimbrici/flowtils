@@ -1,0 +1,17 @@
+name: Clean PR body
+description: Remove the attribution footers handled by Black Museum's PR body cleaner.
+inputs:
+  token:
+    description: GitHub token with pull-requests write permission.
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        repo=$(jq -er '.repository.full_name' "$GITHUB_EVENT_PATH")
+        pr=$(jq -er '.pull_request.number' "$GITHUB_EVENT_PATH")
+        bash "$ACTION_PATH/../../scripts/clean-pr-body.sh" "$repo" "$pr"

@@ -1,0 +1,45 @@
+name: Reusable PR text checks
+on:
+  workflow_call:
+    inputs:
+      clean-body:
+        description: Remove attribution footers from same-repository PRs.
+        type: boolean
+        default: false
+      check-authorship:
+        description: Apply Black Museum's authorship guard to PR text and commits.
+        type: boolean
+        default: true
+      check-commit-messages:
+        description: Require each commit subject to follow Conventional Commits.
+        type: boolean
+        default: true
+permissions: {}
+jobs:
+  cleanup:
+    if: >-
+      github.event_name == 'pull_request' &&
+      inputs.clean-body &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: $/.github/actions/clean-pr-body
+  validate:
+    needs: cleanup
+    if: >-
+      always() && !cancelled() &&
+      (needs.cleanup.result == 'success' || needs.cleanup.result == 'skipped') &&
+      github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pull-requests: read
+    steps:
+      # No PR checkout: only the versioned Flowtils action runs.
+      - uses: $/.github/actions/pr-text
+        with:
+          check-authorship: ${{ inputs.check-authorship }}
+          check-commit-messages: ${{ inputs.check-commit-messages }}
