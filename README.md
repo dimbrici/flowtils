@@ -94,6 +94,11 @@ branches are exceptions.
 Black Museum's attribution guard rejects AI credit, co-author trailers, and AI
 author/committer identities. Set check-authorship to false to opt out. Set
 check-commit-messages to false to enforce only the PR title before squash merging.
+Release-please PRs created by github-actions[bot] in the same repository skip
+attribution checks and body cleanup automatically. The author must be the Actions
+bot and the branch must start with release-please--; a release-like branch name
+alone does not exempt a human or fork PR. Conventional Commit titles, individual
+commit subjects, and branch names are still checked.
 Validation reads all commit API pages without checking out PR code. API metadata
 does not expose signer identities; local range checks retain that source check.
 GitHub caps PR commit listings at 250; an incomplete listing fails validation

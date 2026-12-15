@@ -5,7 +5,7 @@ inputs:
     description: GitHub token with pull-requests read permission.
     default: ${{ github.token }}
   check-authorship:
-    description: Check PR text and commit authorship using Black Museum's guard.
+    description: Check text and commit authorship, except trusted release-please PRs.
     default: "true"
   check-commit-messages:
     description: Require every PR commit subject to follow Conventional Commits.

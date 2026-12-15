@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
       check-authorship:
-        description: Apply Black Museum's authorship guard to PR text and commits.
+        description: Apply the authorship guard, except for trusted release-please PRs.
         type: boolean
         default: true
       check-commit-messages:

@@ -152,10 +152,16 @@ case "${1:-}" in
         [ $# -eq 2 ] || usage
         repo=$1
         pr=$2
-        if ! body=$(gh api "repos/$repo/pulls/$pr" --jq '.body // ""'); then
+        if ! metadata=$(gh api "repos/$repo/pulls/$pr"); then
             echo "::error::could not read the body of $repo#$pr"
             exit 1
         fi
+        script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+        if printf '%s' "$metadata" | "$script_dir/is-release-pr.sh" "$repo"; then
+            echo "Skipping attribution cleanup for a trusted release-please PR."
+            exit 0
+        fi
+        body=$(printf '%s' "$metadata" | jq -r '.body // ""')
         cleaned=$(printf '%s' "$body" | filter)
         if [ "$cleaned" = "$body" ]; then
             echo "PR body has no footer lines to remove"

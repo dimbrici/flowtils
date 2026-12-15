@@ -5,6 +5,10 @@ pr=$(jq -er '.pull_request.number' "$GITHUB_EVENT_PATH")
 repo=$(jq -er '.repository.full_name' "$GITHUB_EVENT_PATH")
 # Read live text so this also works after the optional cleanup job.
 metadata=$(gh api "repos/$repo/pulls/$pr")
+if bash "$scripts/is-release-pr.sh" "$repo" <<<"$metadata"; then
+  CHECK_AUTHORSHIP=false
+  echo "Skipping attribution checks for a trusted release-please PR."
+fi
 title=$(jq -r '.title' <<<"$metadata")
 body=$(jq -r '.body // ""' <<<"$metadata")
 head_ref=$(jq -r '.head.ref' <<<"$metadata")

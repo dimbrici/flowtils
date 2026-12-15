@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
@@ -8,6 +11,39 @@ const robot = '\u{1F916}';
 const vendorAddress = ['noreply', 'anthropic.com'].join('@');
 const sessionLink = 'https://claude.ai/code/session_example';
 const projectLink = 'https://claude.ai/code/project/example';
+
+function cleanLivePr(metadata) {
+  const dir = mkdtempSync(join(tmpdir(), 'flowtils-clean-pr-'));
+  try {
+    const metadataPath = join(dir, 'metadata.json');
+    const patchPath = join(dir, 'patch.json');
+    writeFileSync(metadataPath, JSON.stringify(metadata));
+    writeFileSync(join(dir, 'gh'), [
+      '#!/usr/bin/env node',
+      'const fs = require("node:fs");',
+      'if (process.argv.includes("PATCH")) {',
+      '  fs.writeFileSync(process.env.PATCH_PATH, JSON.stringify(process.argv.slice(2)));',
+      '} else {',
+      '  process.stdout.write(fs.readFileSync(process.env.METADATA_PATH, "utf8"));',
+      '}',
+      '',
+    ].join('\n'));
+    chmodSync(join(dir, 'gh'), 0o755);
+    const result = spawnSync(script, ['example/consumer', '42'], {
+      encoding: 'utf8',
+      env: {
+        ...process.env, PATH: dir + delimiter + process.env.PATH,
+        METADATA_PATH: metadataPath, PATCH_PATH: patchPath,
+      },
+    });
+    return {
+      ...result,
+      patch: existsSync(patchPath) ? JSON.parse(readFileSync(patchPath, 'utf8')) : null,
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 function run(args, input) {
   return spawnSync(script, args, { input, encoding: 'utf8' });
@@ -124,6 +160,32 @@ test('a usage error exits 2', () => {
   assert.equal(run(['--check'], '').status, 2);
   assert.equal(run(['--filter', 'extra'], '').status, 2);
   assert.equal(run(['owner/repo'], '').status, 2);
+});
+test('live trusted release-please bodies are left untouched', () => {
+  const result = cleanLivePr({
+    user: { login: 'github-actions[bot]', type: 'Bot' },
+    head: { ref: 'release-please--branches--main', repo: { full_name: 'example/consumer' } },
+    base: { repo: { full_name: 'example/consumer' } },
+    body: 'Summary.\n\nCo-Authored-By: Codex <agent@example.com>\n',
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.patch, null);
+  assert.match(result.stdout, /Skipping attribution cleanup/);
+});
+test('live human and fork release-like bodies still have attribution cleaned', () => {
+  for (const author of ['human', 'fork']) {
+    const result = cleanLivePr({
+      user: author === 'human' ? { login: 'maintainer', type: 'User' } : { login: 'github-actions[bot]', type: 'Bot' },
+      head: {
+        ref: 'release-please--branches--main',
+        repo: { full_name: author === 'fork' ? 'example/fork' : 'example/consumer' },
+      },
+      base: { repo: { full_name: 'example/consumer' } },
+      body: 'Summary.\n\nCo-Authored-By: Codex <agent@example.com>\n',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.patch.includes('body=Summary.'), JSON.stringify(result.patch));
+  }
 });
 
 test("removes the sign-off and credit trailers checked in commit messages", () => {
