@@ -23,6 +23,17 @@ gh api --method POST repos/dimbrici/flowtils/rulesets \
 Inspect existing rulesets first to avoid duplicates. Local hooks and CI already
 enforce branch naming; the ruleset also blocks unsupported prefixes on GitHub.
 
+## Main branch protection
+
+The main-protection ruleset is recorded in .github/rulesets/main.json. It requires
+a pull request, resolved review conversations, and passing checks / pre-commit
+and pr-text / validate checks from GitHub Actions. Branches must be up to date
+before merging. Force pushes and deletion are blocked, with no bypass actors.
+No additional reviewer is required, allowing the sole maintainer to merge PRs.
+
+Use the ruleset file with the GitHub rulesets API to reproduce this policy.
+Inspect existing rulesets and update the matching rule instead of creating duplicates.
+
 GITHUB_TOKEN-created PRs do not trigger normal PR workflows. Use an App token or
 PAT when release PRs must run required checks automatically. Otherwise, explicitly
 run the checks on the release branch before merging. Editing the PR title does
