@@ -1,7 +1,5 @@
 # Flowtils
 
-Versioned GitHub Actions and reusable workflows extracted from
-[Black Museum](https://github.com/dimbrici/black-museum).
 
 ## Reusable workflows
 
